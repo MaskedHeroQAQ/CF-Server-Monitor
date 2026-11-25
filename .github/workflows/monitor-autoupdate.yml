@@ -28,7 +28,15 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git remote add upstream https://github.com/huilang-me/CF-Server-Monitor.git
           git fetch upstream main
-          git merge --no-ff --no-commit upstream/main
+          if ! git merge --no-ff --no-commit upstream/main; then
+            conflicts=$(git diff --name-only --diff-filter=U)
+            if ! git rev-parse -q --verify MERGE_HEAD > /dev/null ||
+               [ "$conflicts" != package-lock.json ]; then
+              exit 1
+            fi
+            # Preserve the production pins for npm to reconcile against the merged manifest.
+            git restore --source=HEAD --staged --worktree -- package-lock.json
+          fi
           if git rev-parse -q --verify MERGE_HEAD > /dev/null; then
             git restore --source=HEAD --staged --worktree .github/workflows
             git commit --no-edit
